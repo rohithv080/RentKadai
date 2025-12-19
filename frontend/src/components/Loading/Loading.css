@@ -1,0 +1,17 @@
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
+  width: 100%;
+}
+
+.loading-spinner {
+  text-align: center;
+}
+
+.loading-message {
+  margin-top: 16px;
+  color: var(--gray-600);
+  font-size: 1rem;
+}
