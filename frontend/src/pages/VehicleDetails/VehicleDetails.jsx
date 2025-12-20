@@ -158,6 +158,32 @@ const VehicleDetails = () => {
                 <span className="unit">/hour</span>
               </div>
 
+              {/* Show availability info for booked vehicles */}
+              {vehicle.status === 'Booked' && (
+                <div className="availability-info">
+                  <div className="availability-icon">🕐</div>
+                  <div className="availability-text">
+                    <p className="availability-label">This bike is currently rented</p>
+                    {vehicle.availableFrom ? (
+                      <p className="availability-time">
+                        Available from: <strong>{new Date(vehicle.availableFrom).toLocaleDateString('en-IN', {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric'
+                        })}</strong> at <strong>{new Date(vehicle.availableFrom).toLocaleTimeString('en-IN', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: true
+                        })}</strong>
+                      </p>
+                    ) : (
+                      <p className="availability-time">Please check back later for availability</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {vehicle.description && (
                 <div className="vehicle-description">
                   <h3>Description</h3>

@@ -5,20 +5,142 @@
 /* Hero Section */
 .hero {
   position: relative;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 80px 0 60px;
+  min-height: 100vh;
+  padding: 0;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.hero-bg {
+/* Hero Carousel */
+.hero-carousel {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="rgba(255,255,255,0.05)"/></svg>');
-  background-size: 300px;
-  animation: floatBg 20s ease-in-out infinite;
+  z-index: 0;
+}
+
+.carousel-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 1.5s ease-in-out, transform 6s ease-out;
+  transform: scale(1);
+}
+
+.carousel-slide.active {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.carousel-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    135deg, 
+    rgba(15, 23, 42, 0.65) 0%, 
+    rgba(30, 41, 59, 0.55) 50%,
+    rgba(51, 65, 85, 0.60) 100%
+  );
+  z-index: 1;
+}
+
+/* Carousel Indicators */
+.carousel-indicators {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  z-index: 10;
+}
+
+.carousel-indicators .indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 200, 255, 0.6);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+  box-shadow: 0 0 10px rgba(0, 200, 255, 0.3);
+}
+
+.carousel-indicators .indicator:hover {
+  background: rgba(0, 200, 255, 0.4);
+  transform: scale(1.2);
+  box-shadow: 0 0 15px rgba(0, 200, 255, 0.5);
+}
+
+.carousel-indicators .indicator.active {
+  background: #ff0080;
+  border-color: #ff0080;
+  width: 28px;
+  border-radius: 10px;
+  box-shadow: 
+    0 0 10px #ff0080,
+    0 0 20px #ff0080,
+    0 0 30px rgba(255, 0, 128, 0.5);
+}
+
+/* Carousel Navigation Arrows */
+.carousel-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  background: rgba(10, 10, 30, 0.6);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 200, 255, 0.4);
+  color: #00d4ff;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  box-shadow: 
+    0 0 15px rgba(0, 200, 255, 0.3),
+    inset 0 0 15px rgba(0, 200, 255, 0.1);
+}
+
+.carousel-nav:hover {
+  background: rgba(255, 0, 128, 0.2);
+  border-color: rgba(255, 0, 128, 0.6);
+  color: #ff0080;
+  transform: translateY(-50%) scale(1.1);
+  box-shadow: 
+    0 0 25px rgba(255, 0, 128, 0.5),
+    0 0 50px rgba(255, 0, 128, 0.3),
+    inset 0 0 20px rgba(255, 0, 128, 0.2);
+}
+
+.carousel-nav.prev {
+  left: 30px;
+}
+
+.carousel-nav.next {
+  right: 30px;
+}
+
+.hero-bg {
+  display: none;
 }
 
 @keyframes floatBg {
@@ -28,37 +150,80 @@
 
 .hero-content {
   position: relative;
+  z-index: 5;
   text-align: center;
   color: white;
-  max-width: 700px;
+  max-width: 800px;
   margin: 0 auto;
+  padding: 0 20px;
 }
 
 .hero-badge {
   display: inline-block;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(10px);
-  padding: 8px 20px;
+  padding: 10px 24px;
   border-radius: 50px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  margin-bottom: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  margin-bottom: 25px;
+  border: 1px solid rgba(255, 0, 128, 0.5);
+  box-shadow: 0 0 20px rgba(255, 0, 128, 0.3), inset 0 0 20px rgba(255, 0, 128, 0.1);
+  animation: fadeInDown 0.8s ease-out, neonPulse 2s ease-in-out infinite;
 }
 
 .hero h1 {
-  font-size: 3rem;
-  margin-bottom: 15px;
-  font-weight: 700;
+  font-size: 3.5rem;
+  margin-bottom: 20px;
+  font-weight: 800;
   color: white;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  text-shadow: 
+    0 0 10px rgba(255, 255, 255, 0.8),
+    0 0 20px rgba(255, 0, 128, 0.6),
+    0 0 40px rgba(255, 0, 128, 0.4),
+    0 0 80px rgba(255, 0, 128, 0.2);
+  letter-spacing: -0.5px;
+  animation: fadeInUp 0.8s ease-out 0.2s both;
 }
 
 .hero p {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   opacity: 0.95;
-  margin-bottom: 30px;
-  line-height: 1.7;
+  margin-bottom: 35px;
+  line-height: 1.8;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+  animation: fadeInUp 0.8s ease-out 0.4s both;
+}
+
+@keyframes neonPulse {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 0, 128, 0.3), inset 0 0 20px rgba(255, 0, 128, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(255, 0, 128, 0.5), inset 0 0 30px rgba(255, 0, 128, 0.2);
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Hero Search */
@@ -123,29 +288,103 @@
 .hero-stats {
   display: flex;
   justify-content: center;
-  gap: 50px;
-  margin-top: 10px;
+  gap: 30px;
+  margin-top: 40px;
+  animation: fadeInUp 0.8s ease-out 0.6s both;
 }
 
 .hero-stat {
   text-align: center;
+  background: rgba(10, 10, 30, 0.8);
+  backdrop-filter: blur(10px);
+  padding: 25px 40px;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  box-shadow: 
+    0 0 20px rgba(0, 200, 255, 0.2),
+    0 0 40px rgba(0, 200, 255, 0.1),
+    inset 0 0 30px rgba(0, 200, 255, 0.05);
+  transition: all 0.3s ease;
+  min-width: 140px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-stat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 200, 255, 0.2), transparent);
+  transition: left 0.5s ease;
+}
+
+.hero-stat:hover::before {
+  left: 100%;
+}
+
+.hero-stat:hover {
+  transform: translateY(-8px) scale(1.02);
+  border-color: rgba(255, 0, 128, 0.5);
+  box-shadow: 
+    0 0 30px rgba(255, 0, 128, 0.4),
+    0 0 60px rgba(255, 0, 128, 0.2),
+    0 20px 40px rgba(0, 0, 0, 0.3),
+    inset 0 0 30px rgba(255, 0, 128, 0.1);
 }
 
 .stat-number {
   display: block;
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 2.8rem;
+  font-weight: 800;
+  color: #00d4ff;
+  line-height: 1;
+  text-shadow: 
+    0 0 10px #00d4ff,
+    0 0 20px #00d4ff,
+    0 0 40px #00d4ff;
+  animation: neonTextPulse 2s ease-in-out infinite;
+}
+
+.hero-stat:hover .stat-number {
+  color: #ff0080;
+  text-shadow: 
+    0 0 10px #ff0080,
+    0 0 20px #ff0080,
+    0 0 40px #ff0080;
 }
 
 .stat-label {
   font-size: 0.85rem;
-  opacity: 0.85;
+  color: rgba(255, 255, 255, 0.8);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+@keyframes neonTextPulse {
+  0%, 100% {
+    text-shadow: 
+      0 0 10px #00d4ff,
+      0 0 20px #00d4ff,
+      0 0 40px #00d4ff;
+  }
+  50% {
+    text-shadow: 
+      0 0 15px #00d4ff,
+      0 0 30px #00d4ff,
+      0 0 60px #00d4ff,
+      0 0 80px #00d4ff;
+  }
 }
 
 /* Features Section */
 .features {
-  padding: 60px 0;
-  background: #f8f9fa;
+  padding: 80px 0;
+  background: linear-gradient(180deg, rgba(10, 10, 26, 0.98) 0%, rgba(15, 15, 35, 0.98) 100%);
 }
 
 .features-grid {
@@ -155,41 +394,47 @@
 }
 
 .feature-card {
-  background: white;
+  background: rgba(10, 10, 30, 0.8);
+  backdrop-filter: blur(10px);
   padding: 30px 25px;
   border-radius: 16px;
   text-align: center;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  transition: all 0.3s ease;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.3), inset 0 0 30px rgba(0, 212, 255, 0.03);
+  transition: all 0.4s ease;
 }
 
 .feature-card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  border-color: rgba(255, 0, 128, 0.5);
+  box-shadow: 
+    0 0 30px rgba(255, 0, 128, 0.3),
+    0 0 60px rgba(255, 0, 128, 0.15),
+    0 20px 40px rgba(0, 0, 0, 0.3);
 }
 
 .feature-icon {
   font-size: 2.5rem;
   margin-bottom: 15px;
+  filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.5));
 }
 
 .feature-card h3 {
   margin-bottom: 10px;
   font-size: 1.1rem;
-  color: #333;
+  color: white;
 }
 
 .feature-card p {
-  color: #666;
+  color: var(--gray-400);
   font-size: 0.9rem;
   line-height: 1.6;
 }
 
 /* Vehicles Section */
 .vehicles-section {
-  padding: 60px 0 80px;
-  background: white;
+  padding: 80px 0;
+  background: linear-gradient(180deg, rgba(15, 15, 35, 0.98) 0%, rgba(10, 10, 26, 0.98) 100%);
 }
 
 .section-header {
@@ -200,11 +445,12 @@
 .section-header h2 {
   font-size: 2rem;
   margin-bottom: 10px;
-  color: #333;
+  color: white;
+  text-shadow: 0 0 20px rgba(255, 0, 128, 0.5);
 }
 
 .section-header p {
-  color: #666;
+  color: var(--gray-400);
   font-size: 1.05rem;
 }
 
@@ -222,26 +468,29 @@
   align-items: center;
   gap: 8px;
   padding: 12px 20px;
-  border: 2px solid #e0e0e0;
-  background: white;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  background: rgba(10, 10, 30, 0.6);
   border-radius: 50px;
   cursor: pointer;
   transition: all 0.3s ease;
   font-size: 0.9rem;
   font-weight: 500;
-  color: #555;
+  color: var(--gray-300);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
 }
 
 .category-tab:hover {
-  border-color: #667eea;
-  color: #667eea;
-  background: #f0f3ff;
+  border-color: rgba(0, 212, 255, 0.6);
+  color: var(--neon-cyan);
+  background: rgba(0, 212, 255, 0.1);
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
 }
 
 .category-tab.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--neon-pink) 0%, var(--neon-purple) 100%);
   border-color: transparent;
   color: white;
+  box-shadow: 0 0 20px rgba(255, 0, 128, 0.4);
 }
 
 .tab-icon {
@@ -249,7 +498,7 @@
 }
 
 .tab-count {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.1);
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 0.75rem;
@@ -268,9 +517,11 @@
   gap: 20px;
   margin-bottom: 20px;
   padding: 20px 25px;
-  background: #f8f9fa;
+  background: rgba(10, 10, 30, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.2);
   border-radius: 16px;
   flex-wrap: wrap;
+  backdrop-filter: blur(10px);
 }
 
 .filters-left,
@@ -287,40 +538,42 @@
 
 .filters-bar .form-select {
   padding: 10px 35px 10px 15px;
-  border: 1px solid #ddd;
+  border: 1px solid rgba(0, 212, 255, 0.3);
   border-radius: 10px;
-  background: white;
+  background: rgba(10, 10, 30, 0.8);
   font-size: 0.9rem;
   cursor: pointer;
   min-width: 140px;
   transition: all 0.2s;
-  color: #333;
+  color: white;
 }
 
 .filters-bar .form-select:hover {
-  border-color: #667eea;
+  border-color: rgba(0, 212, 255, 0.6);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
 }
 
 .filters-bar .form-select:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
 }
 
 .clear-filters {
   padding: 10px 18px;
-  background: #ff6b6b;
+  background: linear-gradient(135deg, #ff0055, #ff0080);
   color: white;
-  border: none;
+  border: 1px solid #ff0055;
   border-radius: 10px;
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 500;
   transition: all 0.2s;
+  box-shadow: 0 0 15px rgba(255, 0, 85, 0.3);
 }
 
 .clear-filters:hover {
-  background: #ee5a5a;
+  box-shadow: 0 0 25px rgba(255, 0, 85, 0.5);
   transform: translateY(-1px);
 }
 
@@ -331,16 +584,17 @@
   gap: 10px;
   margin-bottom: 25px;
   font-size: 0.95rem;
-  color: #666;
+  color: var(--gray-400);
 }
 
 .results-count strong {
-  color: #333;
+  color: white;
 }
 
 .search-term {
-  color: #667eea;
+  color: var(--neon-cyan);
   font-weight: 500;
+  text-shadow: 0 0 10px var(--neon-cyan);
 }
 
 /* Vehicles Grid */
@@ -354,9 +608,9 @@
 .no-vehicles {
   text-align: center;
   padding: 80px 40px;
-  background: #f8f9fa;
+  background: rgba(10, 10, 30, 0.6);
   border-radius: 20px;
-  border: 2px dashed #ddd;
+  border: 2px dashed rgba(0, 212, 255, 0.3);
 }
 
 .no-vehicles-icon {
@@ -365,7 +619,7 @@
 }
 
 .no-vehicles h3 {
-  color: #333;
+  color: white;
   margin-bottom: 8px;
   font-size: 1.3rem;
 }

@@ -1,6 +1,18 @@
 import api from './api';
 
-// Process payment for a booking
+// Create Razorpay order
+export const createRazorpayOrder = async (bookingId) => {
+  const response = await api.post('/payments/create-order', { bookingId });
+  return response.data;
+};
+
+// Verify Razorpay payment
+export const verifyRazorpayPayment = async (paymentData) => {
+  const response = await api.post('/payments/verify', paymentData);
+  return response.data;
+};
+
+// Process payment for a booking (legacy)
 export const processPayment = async (bookingId, paymentMethod, paymentDetails = {}) => {
   const response = await api.post('/payments/process', {
     bookingId,

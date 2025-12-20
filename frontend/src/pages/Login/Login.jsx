@@ -31,12 +31,8 @@ const Login = () => {
       
       if (data.success) {
         login(data.user);
-        // Redirect based on role
-        if (data.user.role === 'admin') {
-          navigate('/admin');
-        } else {
-          navigate('/dashboard');
-        }
+        // Redirect to home page after login
+        navigate('/');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please try again.');

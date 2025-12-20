@@ -1,9 +1,58 @@
 .navbar {
-  background: white;
-  box-shadow: var(--box-shadow);
+  background: rgba(10, 10, 26, 0.95);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.3), 0 0 40px rgba(0, 212, 255, 0.1);
   position: sticky;
   top: 0;
   z-index: 1000;
+  transition: all 0.3s ease;
+}
+
+.navbar.transparent {
+  background: transparent;
+  box-shadow: none;
+  border-bottom: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.navbar.transparent .nav-link {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.navbar.transparent .nav-link:hover {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px var(--neon-cyan);
+  background: rgba(0, 212, 255, 0.1);
+}
+
+.navbar.transparent .navbar-brand {
+  color: white;
+}
+
+.navbar.transparent .brand-text {
+  background: linear-gradient(135deg, var(--neon-pink), var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.navbar.transparent .user-name {
+  color: white;
+}
+
+.navbar.transparent .btn-outline {
+  border-color: var(--neon-pink);
+  color: var(--neon-pink);
+  box-shadow: 0 0 10px rgba(255, 0, 128, 0.3);
+}
+
+.navbar.transparent .btn-outline:hover {
+  background: var(--neon-pink);
+  color: white;
+  box-shadow: 0 0 20px rgba(255, 0, 128, 0.5);
 }
 
 .navbar-container {
@@ -19,15 +68,17 @@
   gap: 10px;
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--primary-color);
+  color: var(--neon-pink);
+  text-shadow: 0 0 10px rgba(255, 0, 128, 0.5);
 }
 
 .brand-icon {
   font-size: 1.75rem;
+  filter: drop-shadow(0 0 5px rgba(255, 0, 128, 0.5));
 }
 
 .brand-text {
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  background: linear-gradient(135deg, var(--neon-pink), var(--neon-cyan));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -47,14 +98,15 @@
   display: block;
   padding: 10px 16px;
   font-weight: 500;
-  color: var(--gray-700);
+  color: var(--gray-300);
   border-radius: var(--border-radius);
   transition: var(--transition);
 }
 
 .nav-link:hover {
-  color: var(--primary-color);
-  background: rgba(230, 57, 70, 0.05);
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px var(--neon-cyan);
+  background: rgba(0, 212, 255, 0.1);
 }
 
 .nav-user {
@@ -63,12 +115,12 @@
   gap: 12px;
   margin-left: 8px;
   padding-left: 16px;
-  border-left: 1px solid var(--gray-300);
+  border-left: 1px solid rgba(0, 212, 255, 0.3);
 }
 
 .user-name {
   font-weight: 500;
-  color: var(--gray-700);
+  color: var(--gray-300);
 }
 
 .navbar-toggle {

@@ -190,6 +190,9 @@ exports.cancelBooking = async (req, res, next) => {
     booking.paymentStatus = 'Refunded'; // Mock refund
     await booking.save();
 
+    // Make vehicle available again
+    await Vehicle.findByIdAndUpdate(booking.vehicleId, { status: 'Available' });
+
     res.status(200).json({
       success: true,
       data: booking
@@ -273,6 +276,15 @@ exports.updateBookingStatus = async (req, res, next) => {
     }
 
     await booking.save();
+
+    // Update vehicle status based on booking status
+    if (bookingStatus === 'Completed' || bookingStatus === 'Cancelled') {
+      // Make vehicle available again when booking is completed or cancelled
+      await Vehicle.findByIdAndUpdate(booking.vehicleId, { status: 'Available' });
+    } else if (bookingStatus === 'Active') {
+      // Mark vehicle as booked when booking becomes active
+      await Vehicle.findByIdAndUpdate(booking.vehicleId, { status: 'Booked' });
+    }
 
     await booking.populate('vehicleId', 'vehicleNumber brand model');
     await booking.populate('userId', 'name email phone');

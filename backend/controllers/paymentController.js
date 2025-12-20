@@ -2,8 +2,154 @@ const Payment = require('../models/Payment');
 const Booking = require('../models/Booking');
 const Vehicle = require('../models/Vehicle');
 const { validationResult } = require('express-validator');
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
 
-// @desc    Process payment for a booking
+// Initialize Razorpay
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET
+});
+
+// @desc    Create Razorpay order
+// @route   POST /api/payments/create-order
+// @access  Private
+exports.createRazorpayOrder = async (req, res, next) => {
+  try {
+    const { bookingId } = req.body;
+
+    // Find the booking
+    const booking = await Booking.findById(bookingId).populate('vehicleId');
+    
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    // Check if booking belongs to user
+    if (booking.userId.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to pay for this booking'
+      });
+    }
+
+    // Check if already paid
+    if (booking.paymentStatus === 'Paid') {
+      return res.status(400).json({
+        success: false,
+        message: 'Booking is already paid'
+      });
+    }
+
+    // Create Razorpay order
+    const options = {
+      amount: Math.round(booking.totalPrice * 100), // Amount in paise
+      currency: 'INR',
+      receipt: `booking_${bookingId}`,
+      notes: {
+        bookingId: bookingId,
+        userId: req.user.id,
+        vehicleName: `${booking.vehicleId.brand} ${booking.vehicleId.model}`
+      }
+    };
+
+    const order = await razorpay.orders.create(options);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        bookingId: bookingId,
+        keyId: process.env.RAZORPAY_KEY_ID
+      }
+    });
+  } catch (error) {
+    console.error('Razorpay order creation error:', error);
+    next(error);
+  }
+};
+
+// @desc    Verify Razorpay payment
+// @route   POST /api/payments/verify
+// @access  Private
+exports.verifyRazorpayPayment = async (req, res, next) => {
+  try {
+    const { 
+      razorpay_order_id, 
+      razorpay_payment_id, 
+      razorpay_signature,
+      bookingId 
+    } = req.body;
+
+    // Verify signature
+    const body = razorpay_order_id + '|' + razorpay_payment_id;
+    const expectedSignature = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(body.toString())
+      .digest('hex');
+
+    const isAuthentic = expectedSignature === razorpay_signature;
+
+    if (!isAuthentic) {
+      return res.status(400).json({
+        success: false,
+        message: 'Payment verification failed - Invalid signature'
+      });
+    }
+
+    // Find the booking
+    const booking = await Booking.findById(bookingId).populate('vehicleId');
+    
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    // Create payment record
+    const payment = await Payment.create({
+      bookingId: booking._id,
+      userId: req.user.id,
+      amount: booking.totalPrice,
+      paymentMethod: 'Razorpay',
+      paymentDetails: {
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature
+      },
+      transactionId: razorpay_payment_id,
+      paymentStatus: 'Success',
+      paidAt: new Date()
+    });
+
+    // Update booking payment status
+    booking.paymentStatus = 'Paid';
+    await booking.save();
+
+    // Update vehicle status to Booked
+    await Vehicle.findByIdAndUpdate(booking.vehicleId._id, { status: 'Booked' });
+
+    res.status(200).json({
+      success: true,
+      message: 'Payment verified successfully',
+      data: {
+        payment,
+        booking
+      }
+    });
+  } catch (error) {
+    console.error('Payment verification error:', error);
+    next(error);
+  }
+};
+
+// @desc    Process payment for a booking (legacy/mock payment)
 // @route   POST /api/payments/process
 // @access  Private
 exports.processPayment = async (req, res, next) => {

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { processPayment } from '../../services/paymentService';
+import { createRazorpayOrder, verifyRazorpayPayment } from '../../services/paymentService';
 import { getBookingById } from '../../services/bookingService';
+import { useAuth } from '../../context/AuthContext';
 import Loading from '../../components/Loading/Loading';
 import './Payment.css';
 
@@ -9,19 +10,11 @@ const Payment = () => {
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const [booking, setBooking] = useState(location.state?.booking || null);
   const [loading, setLoading] = useState(!booking);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('');
-  const [paymentDetails, setPaymentDetails] = useState({
-    upiId: '',
-    cardNumber: '',
-    cardExpiry: '',
-    cardCvv: '',
-    cardName: '',
-    bankName: ''
-  });
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [transactionId, setTransactionId] = useState('');
 
@@ -29,7 +22,24 @@ const Payment = () => {
     if (!booking && bookingId) {
       fetchBooking();
     }
+    // Load Razorpay script
+    loadRazorpayScript();
   }, [bookingId]);
+
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (document.getElementById('razorpay-script')) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.id = 'razorpay-script';
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
 
   const fetchBooking = async () => {
     try {
@@ -43,73 +53,69 @@ const Payment = () => {
     }
   };
 
-  const handlePaymentMethodSelect = (method) => {
-    setPaymentMethod(method);
-    setError('');
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setPaymentDetails(prev => ({ ...prev, [name]: value }));
-  };
-
-  const validatePayment = () => {
-    if (!paymentMethod) {
-      setError('Please select a payment method');
-      return false;
-    }
-
-    if (paymentMethod === 'UPI' && !paymentDetails.upiId) {
-      setError('Please enter UPI ID');
-      return false;
-    }
-
-    if (paymentMethod === 'Card') {
-      if (!paymentDetails.cardNumber || paymentDetails.cardNumber.length < 16) {
-        setError('Please enter valid card number');
-        return false;
-      }
-      if (!paymentDetails.cardExpiry) {
-        setError('Please enter card expiry');
-        return false;
-      }
-      if (!paymentDetails.cardCvv || paymentDetails.cardCvv.length < 3) {
-        setError('Please enter valid CVV');
-        return false;
-      }
-    }
-
-    if (paymentMethod === 'NetBanking' && !paymentDetails.bankName) {
-      setError('Please select a bank');
-      return false;
-    }
-
-    return true;
-  };
-
   const handlePayment = async () => {
-    if (!validatePayment()) return;
-
     try {
       setProcessing(true);
       setError('');
 
-      const details = {};
-      if (paymentMethod === 'UPI') {
-        details.upiId = paymentDetails.upiId;
-      } else if (paymentMethod === 'Card') {
-        details.cardLast4 = paymentDetails.cardNumber.slice(-4);
-      } else if (paymentMethod === 'NetBanking') {
-        details.bankName = paymentDetails.bankName;
-      }
+      // Create Razorpay order
+      const orderResponse = await createRazorpayOrder(booking._id);
+      const { orderId, amount, currency, keyId } = orderResponse.data;
 
-      const response = await processPayment(booking._id, paymentMethod, details);
-      
-      setTransactionId(response.data.payment.transactionId);
-      setPaymentSuccess(true);
+      // Configure Razorpay options
+      const options = {
+        key: keyId,
+        amount: amount,
+        currency: currency,
+        name: 'Rent Kadai',
+        description: `Booking for ${booking.vehicleId?.brand} ${booking.vehicleId?.model}`,
+        image: '/logo.png',
+        order_id: orderId,
+        handler: async function (response) {
+          try {
+            // Verify payment on server
+            const verifyResponse = await verifyRazorpayPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              bookingId: booking._id
+            });
+
+            setTransactionId(response.razorpay_payment_id);
+            setPaymentSuccess(true);
+          } catch (err) {
+            setError('Payment verification failed. Please contact support.');
+          }
+        },
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+          contact: user?.phone || ''
+        },
+        notes: {
+          bookingId: booking._id,
+          vehicleName: `${booking.vehicleId?.brand} ${booking.vehicleId?.model}`
+        },
+        theme: {
+          color: '#00d4ff',
+          backdrop_color: 'rgba(10, 10, 26, 0.9)'
+        },
+        modal: {
+          ondismiss: function() {
+            setProcessing(false);
+          }
+        }
+      };
+
+      // Open Razorpay checkout
+      const razorpay = new window.Razorpay(options);
+      razorpay.on('payment.failed', function (response) {
+        setError(`Payment failed: ${response.error.description}`);
+        setProcessing(false);
+      });
+      razorpay.open();
     } catch (err) {
-      setError(err.response?.data?.message || 'Payment failed. Please try again.');
-    } finally {
+      setError(err.response?.data?.message || 'Failed to initiate payment. Please try again.');
       setProcessing(false);
     }
   };
@@ -144,7 +150,7 @@ const Payment = () => {
               </div>
               <div className="detail-row">
                 <span>Payment Method</span>
-                <span>{paymentMethod}</span>
+                <span>Razorpay</span>
               </div>
               <div className="detail-row">
                 <span>Vehicle</span>
@@ -240,150 +246,36 @@ const Payment = () => {
             )}
           </div>
 
-          {/* Payment Methods */}
+          {/* Payment Section */}
           <div className="payment-methods">
-            <h2>Select Payment Method</h2>
+            <h2>Complete Payment</h2>
 
             {error && <div className="alert alert-error">{error}</div>}
 
-            <div className="methods-list">
-              {/* UPI */}
-              <div 
-                className={`method-card ${paymentMethod === 'UPI' ? 'selected' : ''}`}
-                onClick={() => handlePaymentMethodSelect('UPI')}
-              >
-                <div className="method-header">
-                  <span className="method-icon">📱</span>
-                  <span className="method-name">UPI</span>
-                  <span className="method-check">{paymentMethod === 'UPI' ? '✓' : ''}</span>
-                </div>
-                {paymentMethod === 'UPI' && (
-                  <div className="method-form">
-                    <input
-                      type="text"
-                      name="upiId"
-                      placeholder="Enter UPI ID (e.g., name@upi)"
-                      value={paymentDetails.upiId}
-                      onChange={handleInputChange}
-                      className="form-input"
-                    />
-                    <div className="upi-apps">
-                      <span className="upi-app">GPay</span>
-                      <span className="upi-app">PhonePe</span>
-                      <span className="upi-app">Paytm</span>
-                    </div>
-                  </div>
-                )}
+            <div className="razorpay-info">
+              <div className="razorpay-logo">
+                <img 
+                  src="https://razorpay.com/assets/razorpay-glyph.svg" 
+                  alt="Razorpay"
+                  style={{ width: '50px', height: '50px' }}
+                />
               </div>
-
-              {/* Card */}
-              <div 
-                className={`method-card ${paymentMethod === 'Card' ? 'selected' : ''}`}
-                onClick={() => handlePaymentMethodSelect('Card')}
-              >
-                <div className="method-header">
-                  <span className="method-icon">💳</span>
-                  <span className="method-name">Credit / Debit Card</span>
-                  <span className="method-check">{paymentMethod === 'Card' ? '✓' : ''}</span>
+              <div className="razorpay-text">
+                <h3>Pay securely with Razorpay</h3>
+                <p>Multiple payment options available:</p>
+                <div className="payment-options">
+                  <span className="payment-option">💳 Credit/Debit Card</span>
+                  <span className="payment-option">📱 UPI</span>
+                  <span className="payment-option">🏦 Net Banking</span>
+                  <span className="payment-option">👛 Wallets</span>
                 </div>
-                {paymentMethod === 'Card' && (
-                  <div className="method-form">
-                    <input
-                      type="text"
-                      name="cardNumber"
-                      placeholder="Card Number"
-                      value={paymentDetails.cardNumber}
-                      onChange={handleInputChange}
-                      maxLength="16"
-                      className="form-input"
-                    />
-                    <div className="card-row">
-                      <input
-                        type="text"
-                        name="cardExpiry"
-                        placeholder="MM/YY"
-                        value={paymentDetails.cardExpiry}
-                        onChange={handleInputChange}
-                        maxLength="5"
-                        className="form-input"
-                      />
-                      <input
-                        type="password"
-                        name="cardCvv"
-                        placeholder="CVV"
-                        value={paymentDetails.cardCvv}
-                        onChange={handleInputChange}
-                        maxLength="4"
-                        className="form-input"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      name="cardName"
-                      placeholder="Name on Card"
-                      value={paymentDetails.cardName}
-                      onChange={handleInputChange}
-                      className="form-input"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Net Banking */}
-              <div 
-                className={`method-card ${paymentMethod === 'NetBanking' ? 'selected' : ''}`}
-                onClick={() => handlePaymentMethodSelect('NetBanking')}
-              >
-                <div className="method-header">
-                  <span className="method-icon">🏦</span>
-                  <span className="method-name">Net Banking</span>
-                  <span className="method-check">{paymentMethod === 'NetBanking' ? '✓' : ''}</span>
-                </div>
-                {paymentMethod === 'NetBanking' && (
-                  <div className="method-form">
-                    <select
-                      name="bankName"
-                      value={paymentDetails.bankName}
-                      onChange={handleInputChange}
-                      className="form-select"
-                    >
-                      <option value="">Select Bank</option>
-                      <option value="SBI">State Bank of India</option>
-                      <option value="HDFC">HDFC Bank</option>
-                      <option value="ICICI">ICICI Bank</option>
-                      <option value="Axis">Axis Bank</option>
-                      <option value="Kotak">Kotak Mahindra Bank</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {/* Wallet */}
-              <div 
-                className={`method-card ${paymentMethod === 'Wallet' ? 'selected' : ''}`}
-                onClick={() => handlePaymentMethodSelect('Wallet')}
-              >
-                <div className="method-header">
-                  <span className="method-icon">👛</span>
-                  <span className="method-name">Wallet</span>
-                  <span className="method-check">{paymentMethod === 'Wallet' ? '✓' : ''}</span>
-                </div>
-                {paymentMethod === 'Wallet' && (
-                  <div className="method-form">
-                    <div className="wallet-options">
-                      <button className="wallet-btn">Paytm</button>
-                      <button className="wallet-btn">Amazon Pay</button>
-                      <button className="wallet-btn">Mobikwik</button>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 
             <button 
               className="btn btn-primary btn-pay"
               onClick={handlePayment}
-              disabled={processing || !paymentMethod}
+              disabled={processing}
             >
               {processing ? (
                 <>
@@ -396,7 +288,7 @@ const Payment = () => {
             </button>
 
             <p className="secure-note">
-              🔒 Your payment is secured with 256-bit encryption
+              🔒 Your payment is secured with Razorpay's 256-bit encryption
             </p>
           </div>
         </div>

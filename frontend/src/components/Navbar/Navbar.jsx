@@ -1,10 +1,14 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import './Navbar.css';
 
 const Navbar = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Make navbar transparent only on home page
+  const isHomePage = location.pathname === '/';
 
   const handleLogout = () => {
     logout();
@@ -12,7 +16,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="navbar">
+    <nav className={`navbar ${isHomePage ? 'transparent' : ''}`}>
       <div className="container navbar-container">
         <Link to="/" className="navbar-brand">
           <span className="brand-icon">🏍️</span>

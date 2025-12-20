@@ -4,6 +4,16 @@ import VehicleCard from '../../components/VehicleCard/VehicleCard';
 import Loading from '../../components/Loading/Loading';
 import './Home.css';
 
+// Carousel bike images - high quality motorcycle images
+const carouselImages = [
+  'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=1920&q=85',
+  'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=1920&q=85',
+  'https://images.unsplash.com/photo-1609630875171-b1321377ee65?w=1920&q=85',
+  'https://images.unsplash.com/photo-1449426468159-d96dbf08f19f?w=1920&q=85',
+  'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?w=1920&q=85',
+  'https://images.unsplash.com/photo-1580310614729-ccd69652491d?w=1920&q=85'
+];
+
 const Home = () => {
   const [vehicles, setVehicles] = useState([]);
   const [filteredVehicles, setFilteredVehicles] = useState([]);
@@ -13,6 +23,7 @@ const Home = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [priceRange, setPriceRange] = useState('all');
   const [sortBy, setSortBy] = useState('default');
+  const [currentSlide, setCurrentSlide] = useState(0);
   const [filter, setFilter] = useState({
     status: '',
     brand: ''
@@ -47,6 +58,14 @@ const Home = () => {
 
   useEffect(() => {
     fetchVehicles();
+  }, []);
+
+  // Carousel auto-slide effect
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % carouselImages.length);
+    }, 4000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -145,11 +164,50 @@ const Home = () => {
     return acc;
   }, {});
 
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % carouselImages.length);
+  };
+
+  const prevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + carouselImages.length) % carouselImages.length);
+  };
+
   return (
     <div className="home-page">
-      {/* Hero Section */}
+      {/* Hero Section with Carousel */}
       <section className="hero">
-        <div className="hero-bg"></div>
+        {/* Background Carousel */}
+        <div className="hero-carousel">
+          {carouselImages.map((image, index) => (
+            <div
+              key={index}
+              className={`carousel-slide ${index === currentSlide ? 'active' : ''}`}
+              style={{ backgroundImage: `url(${image})` }}
+            />
+          ))}
+          <div className="carousel-overlay"></div>
+        </div>
+
+        {/* Carousel Navigation */}
+        <button className="carousel-nav prev" onClick={prevSlide} aria-label="Previous slide">
+          ❮
+        </button>
+        <button className="carousel-nav next" onClick={nextSlide} aria-label="Next slide">
+          ❯
+        </button>
+        
+        {/* Carousel Indicators */}
+        <div className="carousel-indicators">
+          {carouselImages.map((_, index) => (
+            <button
+              key={index}
+              className={`indicator ${index === currentSlide ? 'active' : ''}`}
+              onClick={() => setCurrentSlide(index)}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
+        </div>
+
         <div className="container">
           <div className="hero-content">
             <span className="hero-badge">🏍️ Premium Bike Rentals</span>

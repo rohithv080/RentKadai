@@ -7,7 +7,8 @@ const {
   getAvailableVehicles,
   createVehicle,
   updateVehicle,
-  deleteVehicle
+  deleteVehicle,
+  syncVehicleStatuses
 } = require('../controllers/vehicleController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -29,6 +30,7 @@ router.get('/available', getAvailableVehicles);
 router.get('/:id', getVehicle);
 
 // Admin only routes
+router.post('/sync-status', protect, authorize('admin'), syncVehicleStatuses);
 router.post('/', protect, authorize('admin'), vehicleValidation, createVehicle);
 router.put('/:id', protect, authorize('admin'), updateVehicle);
 router.delete('/:id', protect, authorize('admin'), deleteVehicle);

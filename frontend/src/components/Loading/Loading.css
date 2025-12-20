@@ -10,8 +10,20 @@
   text-align: center;
 }
 
+.loading-spinner .spinner-border {
+  color: var(--neon-cyan);
+  box-shadow: 0 0 20px var(--neon-cyan);
+}
+
 .loading-message {
   margin-top: 16px;
-  color: var(--gray-600);
+  color: var(--neon-cyan);
   font-size: 1rem;
+  text-shadow: 0 0 10px var(--neon-cyan);
+  animation: neonPulse 2s ease-in-out infinite;
+}
+
+@keyframes neonPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }

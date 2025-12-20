@@ -7,7 +7,9 @@ const {
   getAllPayments,
   getMyPayments,
   refundPayment,
-  getPaymentStats
+  getPaymentStats,
+  createRazorpayOrder,
+  verifyRazorpayPayment
 } = require('../controllers/paymentController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -15,12 +17,16 @@ const { protect, authorize } = require('../middleware/auth');
 const paymentValidation = [
   body('bookingId').notEmpty().withMessage('Booking ID is required'),
   body('paymentMethod')
-    .isIn(['UPI', 'Card', 'NetBanking', 'Wallet', 'Cash'])
+    .isIn(['UPI', 'Card', 'NetBanking', 'Wallet', 'Cash', 'Razorpay'])
     .withMessage('Invalid payment method')
 ];
 
 // All routes require authentication
 router.use(protect);
+
+// Razorpay routes
+router.post('/create-order', createRazorpayOrder);
+router.post('/verify', verifyRazorpayPayment);
 
 // User routes
 router.post('/process', paymentValidation, processPayment);

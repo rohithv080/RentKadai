@@ -28,10 +28,35 @@ exports.getVehicles = async (req, res, next) => {
 
     const vehicles = await Vehicle.find(query).sort({ createdAt: -1 });
 
+    // Update vehicle statuses based on actual bookings
+    const vehiclesWithUpdatedStatus = await Promise.all(
+      vehicles.map(async (vehicle) => {
+        const vehicleObj = vehicle.toObject();
+        
+        // Only check if vehicle is marked as 'Booked'
+        if (vehicleObj.status === 'Booked') {
+          // Check if there's actually an active/booked booking
+          const activeBooking = await Booking.findOne({
+            vehicleId: vehicle._id,
+            bookingStatus: { $in: ['Booked', 'Active'] }
+          });
+          
+          // If no active booking, mark as available
+          if (!activeBooking) {
+            vehicleObj.status = 'Available';
+            // Also update in database for consistency
+            await Vehicle.findByIdAndUpdate(vehicle._id, { status: 'Available' });
+          }
+        }
+        
+        return vehicleObj;
+      })
+    );
+
     res.status(200).json({
       success: true,
-      count: vehicles.length,
-      data: vehicles
+      count: vehiclesWithUpdatedStatus.length,
+      data: vehiclesWithUpdatedStatus
     });
   } catch (error) {
     next(error);
@@ -52,9 +77,30 @@ exports.getVehicle = async (req, res, next) => {
       });
     }
 
+    const vehicleObj = vehicle.toObject();
+    
+    // Check if vehicle status needs to be updated based on bookings
+    if (vehicleObj.status === 'Booked') {
+      const activeBooking = await Booking.findOne({
+        vehicleId: vehicle._id,
+        bookingStatus: { $in: ['Booked', 'Active'] }
+      }).sort({ endDateTime: -1 });
+      
+      // If no active booking, mark as available
+      if (!activeBooking) {
+        vehicleObj.status = 'Available';
+        // Also update in database for consistency
+        await Vehicle.findByIdAndUpdate(vehicle._id, { status: 'Available' });
+      } else {
+        // Add the availability time info
+        vehicleObj.availableFrom = activeBooking.endDateTime;
+        vehicleObj.currentBookingEnd = activeBooking.endDateTime;
+      }
+    }
+
     res.status(200).json({
       success: true,
-      data: vehicle
+      data: vehicleObj
     });
   } catch (error) {
     next(error);
@@ -187,6 +233,39 @@ exports.deleteVehicle = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {}
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Sync vehicle statuses based on bookings (Admin only)
+// @route   POST /api/vehicles/sync-status
+// @access  Private/Admin
+exports.syncVehicleStatuses = async (req, res, next) => {
+  try {
+    // Get all vehicles that are marked as 'Booked'
+    const bookedVehicles = await Vehicle.find({ status: 'Booked' });
+    
+    let updatedCount = 0;
+    
+    for (const vehicle of bookedVehicles) {
+      // Check if there's an active or booked booking for this vehicle
+      const activeBooking = await Booking.findOne({
+        vehicleId: vehicle._id,
+        bookingStatus: { $in: ['Booked', 'Active'] }
+      });
+      
+      // If no active booking, mark vehicle as available
+      if (!activeBooking) {
+        await Vehicle.findByIdAndUpdate(vehicle._id, { status: 'Available' });
+        updatedCount++;
+      }
+    }
+    
+    res.status(200).json({
+      success: true,
+      message: `Synced vehicle statuses. ${updatedCount} vehicles updated to Available.`
     });
   } catch (error) {
     next(error);
